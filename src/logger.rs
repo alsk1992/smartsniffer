@@ -151,9 +151,7 @@ impl Store {
             .db
             .prepare("SELECT wallet, avg_price_change FROM wallet_stats WHERE trades >= 1")?;
         let rows = stmt
-            .query_map([], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, f64>(1)?))
-            })?
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, f64>(1)?)))?
             .filter_map(|r| r.ok());
         let mut map = HashMap::new();
         for (w, v) in rows {
@@ -184,11 +182,7 @@ pub fn now_unix() -> i64 {
     OffsetDateTime::now_utc().unix_timestamp()
 }
 
-pub async fn send_telegram(
-    bot_token: &str,
-    chat_id: &str,
-    text: &str,
-) -> Result<()> {
+pub async fn send_telegram(bot_token: &str, chat_id: &str, text: &str) -> Result<()> {
     if bot_token.is_empty() || chat_id.is_empty() {
         debug!("telegram not configured, skipping alert");
         return Ok(());
@@ -220,9 +214,21 @@ pub fn format_alert(
     plan: &TradePlan,
     order: Option<&OrderResponse>,
 ) -> String {
-    let kol = if plan.signal.kol_joined { " · KOL ✓" } else { "" };
-    let cap = if plan.liquidity_cap_applied { " · liq-capped" } else { "" };
-    let boost = if plan.dev_bonus_applied { " · dev-boost" } else { "" };
+    let kol = if plan.signal.kol_joined {
+        " · KOL ✓"
+    } else {
+        ""
+    };
+    let cap = if plan.liquidity_cap_applied {
+        " · liq-capped"
+    } else {
+        ""
+    };
+    let boost = if plan.dev_bonus_applied {
+        " · dev-boost"
+    } else {
+        ""
+    };
     let mut s = format!(
         "*SmartSniffer* [{}] `{}`\n*{}* ({}) — *{}*{}{}{}\nscore {:.1} · {} wallets · size × {:.2}\n→ {} (smallest unit)\n`{}`",
         chain,

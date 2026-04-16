@@ -93,12 +93,7 @@ impl ClusterWindow {
     }
 
     /// Add a batch of new trades and evict anything outside the rolling window.
-    pub fn ingest(
-        &mut self,
-        source: TradeSource,
-        trades: Vec<SmartMoneyTrade>,
-        now: i64,
-    ) {
+    pub fn ingest(&mut self, source: TradeSource, trades: Vec<SmartMoneyTrade>, now: i64) {
         for t in trades {
             // Dedup by transaction_hash across sources — a single tx shouldn't
             // contribute twice even if both feeds surface it. O(1) via HashSet.
@@ -151,8 +146,7 @@ impl ClusterWindow {
                 continue;
             }
 
-            let base_score =
-                2.0 + (trade.price_change - 1.0).clamp(0.0, 1.0);
+            let base_score = 2.0 + (trade.price_change - 1.0).clamp(0.0, 1.0);
 
             let src_weight = match source {
                 TradeSource::SmartMoney => 1.0,

@@ -33,15 +33,49 @@ pub fn run(cfg: &Config, signals_path: &Path, db_path: &Path) -> Result<()> {
     // prior track record → classifies as Strong.
     let trades = vec![
         mk_trade("h1", "wA", "DEMOMINT", now, 0, 2.4, Side::Buy, "PEPECAT"),
-        mk_trade("h2", "wB", "DEMOMINT", now + 10, 0, 1.6, Side::Buy, "PEPECAT"),
-        mk_trade("h3", "wC", "DEMOMINT", now + 30, 0, 1.2, Side::Buy, "PEPECAT"),
-        mk_trade("h4", "wD", "DEMOMINT", now + 55, 0, 1.8, Side::Buy, "PEPECAT"),
+        mk_trade(
+            "h2",
+            "wB",
+            "DEMOMINT",
+            now + 10,
+            0,
+            1.6,
+            Side::Buy,
+            "PEPECAT",
+        ),
+        mk_trade(
+            "h3",
+            "wC",
+            "DEMOMINT",
+            now + 30,
+            0,
+            1.2,
+            Side::Buy,
+            "PEPECAT",
+        ),
+        mk_trade(
+            "h4",
+            "wD",
+            "DEMOMINT",
+            now + 55,
+            0,
+            1.8,
+            Side::Buy,
+            "PEPECAT",
+        ),
     ];
     window.ingest(TradeSource::SmartMoney, trades, now + 60);
 
     // One KOL joins — should upgrade the tier to Very Strong.
     let kol = vec![mk_trade(
-        "hK", "kol-alpha", "DEMOMINT", now + 40, 0, 1.5, Side::Buy, "PEPECAT",
+        "hK",
+        "kol-alpha",
+        "DEMOMINT",
+        now + 40,
+        0,
+        1.5,
+        Side::Buy,
+        "PEPECAT",
     )];
     window.ingest(TradeSource::Kol, kol, now + 60);
 

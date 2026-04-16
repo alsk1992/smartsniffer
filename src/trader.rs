@@ -6,7 +6,7 @@ use anyhow::Result;
 use tracing::{info, warn};
 
 use crate::cluster::ClusterSignal;
-use crate::config::{Config, ConditionConfig};
+use crate::config::{ConditionConfig, Config};
 use crate::gmgn;
 use crate::types::{ConditionOrder, OrderResponse, Pool, TokenInfo};
 

@@ -43,8 +43,7 @@ async fn run_cli(args: &[&str]) -> Result<String> {
         ));
     }
 
-    let stdout = String::from_utf8(output.stdout)
-        .context("gmgn-cli stdout was not valid UTF-8")?;
+    let stdout = String::from_utf8(output.stdout).context("gmgn-cli stdout was not valid UTF-8")?;
     Ok(stdout)
 }
 
@@ -90,13 +89,7 @@ pub async fn fetch_smart_money(chain: &str, limit: u32) -> Result<Vec<SmartMoney
 pub async fn fetch_kol(chain: &str, limit: u32) -> Result<Vec<SmartMoneyTrade>> {
     let limit_s = limit.to_string();
     let args = [
-        "track",
-        "kol",
-        "--chain",
-        chain,
-        "--limit",
-        &limit_s,
-        "--raw",
+        "track", "kol", "--chain", chain, "--limit", &limit_s, "--raw",
     ];
     let page: SmartMoneyPage = run_json(&args).await?;
     Ok(page.list)
@@ -104,13 +97,29 @@ pub async fn fetch_kol(chain: &str, limit: u32) -> Result<Vec<SmartMoneyTrade>> 
 
 /// Fetch token security data for a single mint.
 pub async fn fetch_security(chain: &str, address: &str) -> Result<TokenSecurity> {
-    let args = ["token", "security", "--chain", chain, "--address", address, "--raw"];
+    let args = [
+        "token",
+        "security",
+        "--chain",
+        chain,
+        "--address",
+        address,
+        "--raw",
+    ];
     run_json(&args).await
 }
 
 /// Fetch token info (price, liquidity, dev, pool).
 pub async fn fetch_token_info(chain: &str, address: &str) -> Result<TokenInfo> {
-    let args = ["token", "info", "--chain", chain, "--address", address, "--raw"];
+    let args = [
+        "token",
+        "info",
+        "--chain",
+        chain,
+        "--address",
+        address,
+        "--raw",
+    ];
     run_json(&args).await
 }
 
@@ -158,8 +167,8 @@ pub async fn submit_buy(
 ) -> Result<OrderResponse> {
     let amount = amount_smallest.to_string();
     let slippage_s = format!("{:.4}", slippage);
-    let conditions = serde_json::to_string(condition_orders)
-        .context("failed to serialise condition orders")?;
+    let conditions =
+        serde_json::to_string(condition_orders).context("failed to serialise condition orders")?;
     let priority_fee = format!("{:.8}", priority_fee_sol);
     let tip_fee = format!("{:.8}", tip_fee_sol);
 
@@ -186,12 +195,7 @@ pub async fn submit_buy(
     ];
 
     if chain == "sol" {
-        args.extend_from_slice(&[
-            "--priority-fee",
-            &priority_fee,
-            "--tip-fee",
-            &tip_fee,
-        ]);
+        args.extend_from_slice(&["--priority-fee", &priority_fee, "--tip-fee", &tip_fee]);
     }
 
     run_json(&args).await
@@ -200,7 +204,15 @@ pub async fn submit_buy(
 /// Poll an order's status.
 #[allow(dead_code)]
 pub async fn get_order(chain: &str, order_id: &str) -> Result<OrderResponse> {
-    let args = ["order", "get", "--chain", chain, "--order-id", order_id, "--raw"];
+    let args = [
+        "order",
+        "get",
+        "--chain",
+        chain,
+        "--order-id",
+        order_id,
+        "--raw",
+    ];
     run_json(&args).await
 }
 

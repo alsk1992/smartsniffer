@@ -82,8 +82,8 @@ pub async fn run(
     report_json_path: &Path,
     chain_override: Option<&str>,
 ) -> Result<BacktestReport> {
-    let file = File::open(signals_path)
-        .with_context(|| format!("opening {}", signals_path.display()))?;
+    let file =
+        File::open(signals_path).with_context(|| format!("opening {}", signals_path.display()))?;
     let reader = BufReader::new(file);
 
     let mut per_signal: Vec<SignalResult> = Vec::new();
@@ -268,8 +268,7 @@ fn aggregate_stats(sigs: &[SignalResult]) -> AggregateStats {
         if with_max.is_empty() {
             0.0
         } else {
-            (with_max.iter().filter(|&&r| r >= threshold).count() as f64)
-                / with_max.len() as f64
+            (with_max.iter().filter(|&&r| r >= threshold).count() as f64) / with_max.len() as f64
         }
     };
 

@@ -49,7 +49,12 @@ use crate::types::TradeSource;
 )]
 struct Cli {
     /// Path to config.toml.
-    #[arg(long, env = "SMARTSNIFFER_CONFIG", default_value = "config.toml", global = true)]
+    #[arg(
+        long,
+        env = "SMARTSNIFFER_CONFIG",
+        default_value = "config.toml",
+        global = true
+    )]
     config: PathBuf,
 
     #[command(subcommand)]
@@ -136,9 +141,7 @@ async fn main() -> Result<()> {
 
 async fn run_loop(cfg: Config) -> Result<()> {
     if !cfg.runtime.dry_run && cfg.trade.wallet.is_empty() {
-        anyhow::bail!(
-            "live mode requires a wallet address in [trade].wallet (config.toml)"
-        );
+        anyhow::bail!("live mode requires a wallet address in [trade].wallet (config.toml)");
     }
 
     scanner::health_check()
@@ -321,7 +324,9 @@ async fn handle_signal(
         }
     };
 
-    if let Verdict::Reject { reason } = screen(&sec, info_opt.as_ref(), &cfg.runtime.chain, &cfg.security) {
+    if let Verdict::Reject { reason } =
+        screen(&sec, info_opt.as_ref(), &cfg.runtime.chain, &cfg.security)
+    {
         info!(mint = %signal.base_address, reason, "rejected by security filter");
         metrics_handle
             .security_rejects_total
@@ -454,12 +459,7 @@ async fn handle_exit(cfg: &Config, store: &Store, signal: &ClusterSignal) -> Res
     Ok(())
 }
 
-fn log_reject(
-    cfg: &Config,
-    store: &Store,
-    signal: &ClusterSignal,
-    reason: &str,
-) -> Result<()> {
+fn log_reject(cfg: &Config, store: &Store, signal: &ClusterSignal, reason: &str) -> Result<()> {
     let wallets = signal.wallets.clone();
     let record = SignalRecord {
         ts: now_iso(),

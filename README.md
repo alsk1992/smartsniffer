@@ -1,12 +1,48 @@
 # SmartSniffer
 
-**GMGN smart-money copy-trader — in Rust.**
+[![CI](https://github.com/alsk1992/smartsniffer/actions/workflows/ci.yml/badge.svg)](https://github.com/alsk1992/smartsniffer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org)
+[![Tests](https://img.shields.io/badge/tests-17%2F17-brightgreen.svg)](#testing)
+[![GMGN](https://img.shields.io/badge/built%20on-GMGN%20OpenAPI-purple.svg)](https://github.com/GMGNAI/gmgn-skills)
 
-Watches GMGN's smart-money *and* KOL feeds in real time, scores clusters with per-wallet track-record weighting, filters out rugs + serial launchers, sizes every buy against pool liquidity, and executes with a server-side TP/SL ladder. Multi-chain (Solana, BSC, Base). Dry-run by default. Backtester + offline demo + Prometheus metrics + static GitHub Pages viewer included.
+> **GMGN smart-money copy-trader, in async Rust.**
+> Polls the `/v1/user/smartmoney` + `/v1/user/kol` feeds, detects weighted cluster entries, runs pre-buy security screens, executes with server-side TP/SL ladders, and emits exit advisories when smart money rotates out.
 
-Built for the [GMGN Open-Source Case Collection event](https://github.com/GMGNAI/gmgn-skills).
+Multi-chain (Solana · BSC · Base). Dry-run by default. Ships with a backtester, an offline demo mode, a Prometheus exporter, and a static GitHub Pages [signal viewer](https://alsk1992.github.io/smartsniffer/).
 
-> **Live signal viewer:** https://alsk1992.github.io/smartsniffer — drop any public `signals.jsonl` to audit it in your browser.
+Built for the [GMGN Open-Source Case Collection · Season 1](https://github.com/GMGNAI/gmgn-skills).
+
+---
+
+## 60-second demo (no API key, no network)
+
+```bash
+cargo build --release
+./target/release/smartsniffer --config config.toml.example demo \
+  --signals /tmp/demo.jsonl --db /tmp/demo.db
+```
+
+```
+INFO demo mode — generating synthetic cluster against a clean token
+INFO buy signals produced count=1
+INFO demo signal fired (dry) → wrote JSONL record tier="Very Strong" score=15.98 size=20000000
+INFO demo complete path=/tmp/demo.jsonl
+```
+
+```jsonc
+// /tmp/demo.jsonl — the full pipeline, no network required
+{
+  "ts": "2026-04-16T15:17:29.667088Z",
+  "chain": "sol", "mode": "dry",
+  "mint": "DEMOMINT", "symbol": "PEPECAT", "launchpad": "Pump.fun",
+  "score": 15.98, "distinct_wallets": 5, "multiplier": 2.0, "amount_smallest": 20000000,
+  "wallets": ["wC","wA","wB","wD","kol-alpha"],
+  "tier": "Very Strong", "kol_joined": true
+}
+```
+
+A canned output is checked in at [`examples/demo-signals.jsonl`](examples/demo-signals.jsonl).
 
 ---
 
@@ -330,8 +366,15 @@ Tests cover cluster scoring, tier classification, KOL upgrade path, exit-cluster
 
 ---
 
+## Acknowledgments
+
+- [GMGN](https://gmgn.ai) for the OpenAPI + `gmgn-cli` reference client
+- [@shanesimpson13](https://github.com/shanesimpson13/scg-alpha-case-study) whose SCG Alpha case study kicked off the Season 1 event
+
 ## License
 
-MIT. Use it, fork it, run it, ship your own edge.
+[MIT](LICENSE).
 
-Not financial advice. Run dry-run first. Publish your signals log. Start small.
+## Disclaimer
+
+This software is for research and educational purposes. **Not financial advice.** Crypto trading involves substantial risk of loss. The author and contributors accept no liability for any losses incurred through use of this code. Run dry-run first, audit the source, publish your signal log, and size responsibly.

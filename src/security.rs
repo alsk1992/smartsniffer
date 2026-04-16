@@ -103,28 +103,40 @@ mod tests {
 
     #[test]
     fn clean_token_passes() {
-        assert!(matches!(screen(&good_sol(), None, "sol", &cfg()), Verdict::Pass));
+        assert!(matches!(
+            screen(&good_sol(), None, "sol", &cfg()),
+            Verdict::Pass
+        ));
     }
 
     #[test]
     fn rejects_wash() {
         let mut t = good_sol();
         t.is_wash_trading = true;
-        assert!(matches!(screen(&t, None, "sol", &cfg()), Verdict::Reject { .. }));
+        assert!(matches!(
+            screen(&t, None, "sol", &cfg()),
+            Verdict::Reject { .. }
+        ));
     }
 
     #[test]
     fn rejects_high_rug_ratio() {
         let mut t = good_sol();
         t.rug_ratio = 0.5;
-        assert!(matches!(screen(&t, None, "sol", &cfg()), Verdict::Reject { .. }));
+        assert!(matches!(
+            screen(&t, None, "sol", &cfg()),
+            Verdict::Reject { .. }
+        ));
     }
 
     #[test]
     fn rejects_unrenounced_sol() {
         let mut t = good_sol();
         t.renounced_mint = 0;
-        assert!(matches!(screen(&t, None, "sol", &cfg()), Verdict::Reject { .. }));
+        assert!(matches!(
+            screen(&t, None, "sol", &cfg()),
+            Verdict::Reject { .. }
+        ));
     }
 
     #[test]

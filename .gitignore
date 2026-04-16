@@ -1,0 +1,7 @@
+/target
+config.toml
+smartsniffer.db
+smartsniffer.db-*
+*.log
+.env
+.DS_Store

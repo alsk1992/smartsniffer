@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SmartSniffer · Signal Viewer</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --fg: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --gold: #d2a8ff;
+    --card: #161b22;
+    --border: #30363d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--fg);
+    margin: 0; padding: 2rem;
+    line-height: 1.5;
+  }
+  h1 { font-size: 1.6rem; margin: 0 0 0.2rem; }
+  .sub { color: var(--muted); margin: 0 0 1.5rem; font-size: 0.9rem; }
+  .sub a { color: var(--accent); }
+  .controls {
+    display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;
+    margin-bottom: 1rem;
+  }
+  input[type="file"], input[type="text"], select {
+    background: var(--card); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 0.5rem 0.75rem; font-size: 0.9rem;
+  }
+  input[type="text"] { min-width: 180px; }
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem; margin-bottom: 1.5rem;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .stat .label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+  .stat .value { font-size: 1.4rem; font-weight: 600; margin-top: 0.2rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td {
+    text-align: left; padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--card); color: var(--muted);
+    font-weight: 500; font-size: 0.75rem; text-transform: uppercase;
+    position: sticky; top: 0;
+  }
+  tr:hover td { background: var(--card); }
+  .mint { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--muted); }
+  .tier { padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.72rem; font-weight: 600; }
+  .tier-Weak { background: #30363d; color: var(--muted); }
+  .tier-Medium { background: #1f6feb33; color: var(--accent); }
+  .tier-Strong { background: #3fb95033; color: var(--green); }
+  .tier-Very-Strong { background: #d2a8ff33; color: var(--gold); }
+  .mode-dry { color: var(--accent); }
+  .mode-live { color: var(--green); font-weight: 600; }
+  .mode-reject { color: var(--red); }
+  .mode-exit { color: var(--gold); }
+  .chip { display: inline-block; padding: 0.05rem 0.35rem; border-radius: 3px; font-size: 0.7rem; background: var(--border); margin-left: 0.3rem; }
+  .empty { text-align: center; color: var(--muted); padding: 3rem; }
+  footer { margin-top: 2rem; color: var(--muted); font-size: 0.8rem; text-align: center; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<h1>SmartSniffer · Signal Viewer</h1>
+<p class="sub">
+  Drop a <code>signals.jsonl</code> file — or paste a raw GitHub URL — to audit any public SmartSniffer run.
+  Everything runs in-browser, no server.
+  <a href="https://github.com/alsk1992/smartsniffer" target="_blank">Source</a>
+</p>
+
+<div class="controls">
+  <input type="file" id="file" accept=".jsonl,.json,.txt" />
+  <input type="text" id="url" placeholder="https://raw.githubusercontent.com/…/signals.jsonl" />
+  <button id="load-url">Load URL</button>
+  <select id="mode-filter">
+    <option value="">all modes</option>
+    <option value="live">live only</option>
+    <option value="dry">dry only</option>
+    <option value="reject">rejects only</option>
+    <option value="exit_alert">exits only</option>
+  </select>
+  <select id="tier-filter">
+    <option value="">all tiers</option>
+    <option>Weak</option>
+    <option>Medium</option>
+    <option>Strong</option>
+    <option>Very Strong</option>
+  </select>
+</div>
+
+<div class="stats" id="stats"></div>
+<div id="table-wrap">
+  <div class="empty">Load a signals.jsonl to begin.</div>
+</div>
+
+<footer>
+  Built for the <a href="https://github.com/GMGNAI/gmgn-skills" target="_blank">GMGN Open-Source Case Collection</a>.
+  MIT licensed.
+</footer>
+
+<script>
+let RAW = [];
+
+function parseJsonl(text) {
+  return text.split(/\r?\n/).filter(l => l.trim()).map(l => {
+    try { return JSON.parse(l); } catch { return null; }
+  }).filter(Boolean);
+}
+
+function loadFromText(text) {
+  RAW = parseJsonl(text);
+  render();
+}
+
+document.getElementById('file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  loadFromText(await f.text());
+});
+
+document.getElementById('load-url').addEventListener('click', async () => {
+  const url = document.getElementById('url').value.trim();
+  if (!url) return;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+    loadFromText(await r.text());
+  } catch (err) {
+    alert('Fetch failed: ' + err.message);
+  }
+});
+
+['mode-filter', 'tier-filter'].forEach(id => {
+  document.getElementById(id).addEventListener('change', render);
+});
+
+function render() {
+  const mode = document.getElementById('mode-filter').value;
+  const tier = document.getElementById('tier-filter').value;
+  let rows = RAW.filter(r => !mode || r.mode === mode)
+                .filter(r => !tier || r.tier === tier);
+
+  const fired = rows.filter(r => r.mode === 'dry' || r.mode === 'live');
+  const rejects = rows.filter(r => r.mode === 'reject');
+  const exits = rows.filter(r => r.mode === 'exit_alert');
+  const kols = fired.filter(r => r.kol_joined).length;
+  const avgScore = fired.length
+    ? (fired.reduce((s,r) => s + (r.score||0), 0) / fired.length).toFixed(2)
+    : '—';
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="label">Total signals</div><div class="value">${rows.length}</div></div>
+    <div class="stat"><div class="label">Fired</div><div class="value">${fired.length}</div></div>
+    <div class="stat"><div class="label">Rejected</div><div class="value">${rejects.length}</div></div>
+    <div class="stat"><div class="label">Exit alerts</div><div class="value">${exits.length}</div></div>
+    <div class="stat"><div class="label">KOL-joined</div><div class="value">${kols}</div></div>
+    <div class="stat"><div class="label">Avg score</div><div class="value">${avgScore}</div></div>
+  `;
+
+  if (rows.length === 0) {
+    document.getElementById('table-wrap').innerHTML = '<div class="empty">No rows match the current filters.</div>';
+    return;
+  }
+
+  const html = [
+    '<table><thead><tr>',
+    '<th>ts</th>',
+    '<th>mode</th>',
+    '<th>symbol</th>',
+    '<th>tier</th>',
+    '<th>score</th>',
+    '<th>wallets</th>',
+    '<th>size</th>',
+    '<th>flags</th>',
+    '<th>mint</th>',
+    '<th>reason</th>',
+    '</tr></thead><tbody>',
+    ...rows.slice().reverse().map(r => {
+      const tierCls = 'tier-' + (r.tier || '').replace(/\s+/g, '-');
+      const modeCls = 'mode-' + (r.mode === 'exit_alert' ? 'exit' : r.mode);
+      const flags = [
+        r.kol_joined ? '<span class="chip">KOL</span>' : '',
+        r.liquidity_capped ? '<span class="chip">liq-cap</span>' : '',
+        r.dev_bonus ? '<span class="chip">dev✨</span>' : '',
+      ].join('');
+      return `<tr>
+        <td>${(r.ts || '').slice(0, 19).replace('T', ' ')}</td>
+        <td class="${modeCls}">${r.mode || ''}</td>
+        <td>${r.symbol || ''}</td>
+        <td><span class="tier ${tierCls}">${r.tier || '—'}</span></td>
+        <td>${(r.score || 0).toFixed(1)}</td>
+        <td>${r.distinct_wallets ?? ''}</td>
+        <td>${r.amount_smallest ? r.amount_smallest.toLocaleString() : ''}</td>
+        <td>${flags}</td>
+        <td class="mint">${r.mint || ''}</td>
+        <td class="mint">${r.reject_reason || ''}</td>
+      </tr>`;
+    }),
+    '</tbody></table>',
+  ].join('');
+
+  document.getElementById('table-wrap').innerHTML = html;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# docker compose up -d
+#
+# Expects ./config.toml next to this file + ./gmgn-creds/.env with:
+#   GMGN_API_KEY=...
+#   GMGN_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----..."
+
+services:
+  smartsniffer:
+    build: .
+    image: smartsniffer:latest
+    container_name: smartsniffer
+    restart: unless-stopped
+    environment:
+      RUST_LOG: smartsniffer=info
+    volumes:
+      - ./config.toml:/app/config.toml:ro
+      - ./gmgn-creds:/home/sniffer/.config/gmgn:ro
+      - ./data:/app/data
+    working_dir: /app/data
+    command: ["--config", "/app/config.toml", "run"]
+    ports:
+      - "9898:9898"
+    healthcheck:
+      # Uses node (already in the image for gmgn-cli) — wget/curl are not in
+      # the slim runtime.
+      test: [
+        "CMD",
+        "node",
+        "-e",
+        "require('http').get('http://127.0.0.1:9898/metrics', r => process.exit(r.statusCode===200?0:1)).on('error', () => process.exit(1))"
+      ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

@@ -1,0 +1,37 @@
+[package]
+name = "smartsniffer"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+description = "GMGN smart money copy-trader — clusters on-chain smart money entries and executes with TP/SL ladders"
+repository = "https://github.com/alsk1992/smartsniffer"
+readme = "README.md"
+keywords = ["gmgn", "solana", "trading", "copy-trader", "smart-money"]
+categories = ["command-line-utilities"]
+
+[[bin]]
+name = "smartsniffer"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rusqlite = { version = "0.31", features = ["bundled"] }
+clap = { version = "4", features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+toml = "0.8"
+anyhow = "1"
+thiserror = "1"
+time = { version = "0.3", features = ["formatting", "serde-human-readable"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "test-util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

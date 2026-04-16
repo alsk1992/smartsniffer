@@ -1,0 +1,150 @@
+# SmartSniffer configuration
+# Copy to config.toml and tune thresholds before running.
+
+[runtime]
+# Chain to watch. Must match the chain bound to your GMGN API key.
+chain = "sol"
+
+# How often to poll /v1/user/smartmoney (+ /v1/user/kol) (seconds).
+# GMGN rate limit for these routes = 10/sec. Polling every 10s is generous.
+poll_interval_secs = 10
+
+# Rolling window to cluster smart money + KOL trades (seconds).
+# Trades older than this fall out of the cluster score.
+window_secs = 300
+
+# Maximum trades to fetch per poll, per feed (1-200).
+fetch_limit = 100
+
+# Dry-run mode — log signals only, never submit a swap. Override with --live.
+dry_run = true
+
+# Poll /v1/user/kol in parallel with smart money. KOL buys add a score bonus
+# (see [cluster].kol_bonus) and upgrade the signal tier when ≥3 smart wallets
+# buy + 1 KOL joins → "Very Strong" per GMGN's own tier taxonomy.
+enable_kol_overlay = true
+
+# Emit an advisory alert when ≥ [cluster].exit_min_wallets smart-money wallets
+# close the same mint within the window. No execution side-effect; purely a
+# warning to human / downstream consumers.
+enable_exit_alerts = true
+
+[cluster]
+# Minimum distinct wallets (smart money + KOL combined) buying the same mint.
+min_wallets = 2
+
+# Minimum cluster score to fire a signal.
+# Scoring per wallet (best trade in window wins):
+#   base                = 2.0                             (full open)
+#   track-record bonus  = clamp(price_change - 1, 0, 1)   (up to +1.0)
+#   source weight       = smart_money=1.0, kol=kol_bonus
+#   wallet EMA weight   = clamp(avg_price_change, weight_min, weight_max)
+min_score = 4.0
+
+# Cooldown per token after a signal fires (seconds).
+# Also used for exit-alert cooldown.
+cooldown_secs = 3600
+
+# Multiplier applied to KOL-sourced trades in the score sum. 1.0 = treat KOL
+# the same as smart money. 0.5 = half-weight.
+kol_bonus = 1.0
+
+# Exit cluster fires at ≥ this many distinct smart-money closes within window.
+exit_min_wallets = 3
+
+# Wallet track-record weighting — per-wallet EMA of price_change is clamped to
+# [weight_min, weight_max] and multiplied into wallet score. 1.0, 1.0 disables.
+wallet_weight_min = 0.5
+wallet_weight_max = 2.0
+
+[security]
+# Reject tokens with rug_ratio above this threshold.
+max_rug_ratio = 0.3
+
+# Reject tokens where the top-10 holders own more than this fraction of supply.
+max_top10_holder_rate = 0.80
+
+# Reject tokens with bundler rate above this (coordinated launch bot activity).
+max_bundler_rate = 0.40
+
+# Reject if the creator has launched > N prior tokens (serial-launcher heuristic).
+# 0 disables the check.
+max_creator_open_count = 50
+
+# Reject tokens where is_honeypot == "yes" (EVM only, always rejects on match).
+# Reject tokens where is_wash_trading is true.
+# These two are non-negotiable and not configurable.
+
+[trade]
+# Wallet address bound to your GMGN API key. Required in --live mode.
+wallet = ""
+
+# Input token for buys (chain currency). SOL/BSC/Base native token by default.
+# SOL native: So11111111111111111111111111111111111111112
+input_token = "So11111111111111111111111111111111111111112"
+
+# Buy amount in smallest unit. For SOL: 10_000_000 = 0.01 SOL.
+# Scaled by cluster strength (see `size_multipliers` below).
+base_amount = 10000000
+
+# Slippage tolerance as a decimal (0.3 = 30%). Meme tokens move fast.
+slippage = 0.3
+
+# Anti-MEV always on — not configurable.
+
+# Solana-only: priority + tip fees (SOL). Ignored on BSC/Base.
+priority_fee_sol = 0.00005
+tip_fee_sol = 0.00005
+
+# Hard cap on buy size as a fraction of pool liquidity.
+# e.g. 0.01 = never spend more than 1% of the pool's USD liquidity.
+max_liquidity_impact = 0.01
+
+# USD value per base-amount unit, used to convert `base_amount` → USD for the
+# liquidity-impact check. Default: 1.8e-7 = $180/SOL * 1 lamport.
+# Override on BSC/Base where base_amount is in native wei.
+usd_per_base_unit = 1.8e-7
+
+# Size multiplier applied when the dev has a prior ATH winner token on record.
+# Stacks with the score-bucket multiplier — strong signal 1.5x * dev 1.25x = 1.875x.
+dev_winner_bonus = 1.25
+
+# Strength-based size multipliers. Cluster score buckets → buy multiplier.
+[[trade.size_multipliers]]
+min_score = 4.0
+multiplier = 1.0
+
+[[trade.size_multipliers]]
+min_score = 6.0
+multiplier = 1.5
+
+[[trade.size_multipliers]]
+min_score = 8.0
+multiplier = 2.0
+
+[trade.condition_orders]
+# Take-profit / stop-loss ladder attached to every swap.
+# price_scale units: percent gain (profit_stop) or percent drop (loss_stop).
+# sell_ratio units: percent of position (hold_amount mode).
+# Sum of sell_ratio across profit_stop entries should = 100.
+tp1_pct = 80     # +80% = 1.8x
+tp1_sell = 50    # sell 50% of position
+tp2_pct = 200    # +200% = 3x
+tp2_sell = 100   # sell remaining (100% of hold)
+sl_pct = 40      # -40%
+sl_sell = 100    # sell 100% at SL
+
+[logging]
+# Append every signal (including dry-run) to this file.
+signals_path = "signals.jsonl"
+
+# SQLite path for dedup, wallet track record, and exit-alert cooldown.
+db_path = "smartsniffer.db"
+
+# Optional Telegram bot. Leave token empty to disable.
+telegram_bot_token = ""
+telegram_chat_id = ""
+
+[metrics]
+# Port to serve Prometheus metrics on. Set to 0 to disable.
+port = 9898
